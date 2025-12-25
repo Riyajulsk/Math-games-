@@ -37,6 +37,16 @@ const App: React.FC = () => {
     }
   };
 
+  const triggerHaptic = (type: 'success' | 'error') => {
+    if (navigator.vibrate) {
+      if (type === 'success') {
+        navigator.vibrate(20); // Short tap
+      } else {
+        navigator.vibrate([40, 30, 40]); // Double thump
+      }
+    }
+  };
+
   const playSound = (type: 'correct' | 'wrong' | 'start' | 'reward' | 'level' | 'burp') => {
     initAudio();
     const ctx = audioCtxRef.current!;
@@ -54,6 +64,7 @@ const App: React.FC = () => {
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
       osc.start(now);
       osc.stop(now + 0.3);
+      triggerHaptic('success');
     } else if (type === 'burp') {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(100, now);
@@ -71,6 +82,7 @@ const App: React.FC = () => {
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
       osc.start(now);
       osc.stop(now + 0.6);
+      if (navigator.vibrate) navigator.vibrate([30, 50, 30, 50, 100]);
     } else if (type === 'wrong') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(220, now);
@@ -79,6 +91,7 @@ const App: React.FC = () => {
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
       osc.start(now);
       osc.stop(now + 0.3);
+      triggerHaptic('error');
     } else if (type === 'start') {
       osc.type = 'square';
       [440, 554, 659, 880].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.08));
@@ -206,7 +219,7 @@ const App: React.FC = () => {
   const accuracy = gameState.totalAnswered > 0 ? Math.round((gameState.correctAnswered / gameState.totalAnswered) * 100) : 100;
   
   const reward = useMemo(() => {
-    if (accuracy === 100) return { name: "Professional Fart Listener", badge: "💎", bg: "bg-[#B892FF]" };
+    if (accuracy === 100) return { name: "Pro Fart Listener", badge: "💎", bg: "bg-[#B892FF]" };
     if (accuracy >= 85) return { name: "Unicorn Whisperer", badge: "🥇", bg: "bg-[#FFD670]" };
     return { name: "Dancing Banana", badge: "🥉", bg: "bg-[#99FFD3]" };
   }, [accuracy]);
@@ -222,117 +235,118 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-full w-full relative">
+    <div className="flex flex-col h-full w-full relative pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       
-      {/* HUD */}
+      {/* HUD - Native feeling top bar */}
       {gameState.status === 'playing' && (
-        <div className="fixed top-0 left-0 w-full p-2 md:p-4 grid grid-cols-3 items-center z-50 pointer-events-none gap-2">
-          <div className="flex flex-col gap-1 md:gap-2">
-            <button onClick={() => setGameState(prev => ({ ...prev, status: 'idle' }))} className="pointer-events-auto bg-white text-[#FF85B3] w-10 h-10 md:w-16 md:h-16 rounded-xl md:rounded-2xl sticker-effect flex items-center justify-center">
-              <i className="fas fa-home text-lg md:text-3xl"></i>
+        <header className="sticky top-0 left-0 w-full p-2 md:p-4 grid grid-cols-3 items-center z-50 pointer-events-none gap-2 bg-[#FFF9F2]/80 backdrop-blur-sm">
+          <div className="flex flex-col gap-1">
+            <button onClick={() => setGameState(prev => ({ ...prev, status: 'idle' }))} className="pointer-events-auto bg-white text-[#FF85B3] w-10 h-10 rounded-xl sticker-effect flex items-center justify-center">
+              <i className="fas fa-home text-lg"></i>
             </button>
-            <div className="bg-white rounded-xl md:rounded-3xl p-2 md:p-4 sticker-effect pointer-events-auto flex flex-col min-w-[70px] md:min-w-[120px]">
-              <div className="text-[8px] md:text-[10px] font-black uppercase text-slate-400">Score 🍭</div>
-              <div className="text-sm md:text-3xl font-black text-[#FFD670] leading-tight">{gameState.score}</div>
-              <div className="h-1.5 md:h-3 w-full bg-slate-100 rounded-full mt-1 md:mt-2 overflow-hidden border border-white">
-                <div className="h-full bg-[#FFD670]" style={{ width: `${levelProgress}%` }} />
-              </div>
+            <div className="bg-white rounded-xl p-2 sticker-effect pointer-events-auto flex flex-col">
+              <div className="text-[8px] font-black uppercase text-slate-400 leading-none">Score 🍭</div>
+              <div className="text-sm font-black text-[#FFD670] leading-tight">{gameState.score}</div>
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-1 md:gap-2">
-            <div className="bg-white rounded-2xl md:rounded-[40px] px-3 md:px-8 py-2 md:py-4 flex items-center gap-2 md:gap-6 sticker-effect pointer-events-auto">
+          <div className="flex flex-col items-center">
+            <div className="bg-white rounded-2xl px-3 py-2 flex items-center gap-2 sticker-effect pointer-events-auto">
               <div className="text-center">
-                <div className="text-[8px] md:text-[10px] font-black uppercase text-slate-400">Time ⏰</div>
-                <div className={`text-sm md:text-3xl font-black ${gameState.timeLeft < 10 ? 'text-[#FF85B3] animate-pulse' : 'text-[#70D6FF]'}`}>{gameState.timeLeft}s</div>
+                <div className="text-[8px] font-black uppercase text-slate-400 leading-none">Clock ⏰</div>
+                <div className={`text-sm font-black ${gameState.timeLeft < 10 ? 'text-[#FF85B3] animate-pulse' : 'text-[#70D6FF]'}`}>{gameState.timeLeft}s</div>
               </div>
-              <div className="w-0.5 md:w-1 h-6 md:h-10 bg-slate-50 rounded-full" />
+              <div className="w-0.5 h-6 bg-slate-50 rounded-full" />
               <div className="text-center">
-                <div className="text-[8px] md:text-[10px] font-black uppercase text-slate-400">🔥</div>
-                <div className="text-sm md:text-3xl font-black text-orange-400">{gameState.streak}</div>
+                <div className="text-[8px] font-black uppercase text-slate-400 leading-none">🔥</div>
+                <div className="text-sm font-black text-orange-400 leading-none">{gameState.streak}</div>
               </div>
             </div>
           </div>
 
           <div className="flex flex-col items-end">
-            <div className="bg-white rounded-xl md:rounded-3xl px-3 md:px-6 py-2 md:py-4 sticker-effect pointer-events-auto text-right">
-              <div className="text-[8px] md:text-[10px] font-black uppercase text-slate-400">Lvl 🐾</div>
-              <div className="text-sm md:text-3xl font-black text-[#B892FF]">#{gameState.level}</div>
+            <div className="bg-white rounded-xl px-3 py-2 sticker-effect pointer-events-auto text-right">
+              <div className="text-[8px] font-black uppercase text-slate-400 leading-none">Lvl 🐾</div>
+              <div className="text-sm font-black text-[#B892FF] leading-none">#{gameState.level}</div>
             </div>
           </div>
-        </div>
+        </header>
       )}
 
       {/* Hero Mascot */}
       {(gameState.status === 'playing' || gameState.status === 'idle') && (
-        <div className="fixed bottom-4 right-4 md:bottom-12 md:right-12 z-[100] flex flex-col items-end pointer-events-none">
+        <div className="fixed bottom-4 right-4 z-[100] flex flex-col items-end pointer-events-none">
           {showMascotBubble && (
-            <div className="speech-bubble mb-2 animate-bounce text-[10px] md:text-lg font-black text-slate-700 max-w-[120px] md:max-w-[200px] text-center">
+            <div className="speech-bubble mb-2 animate-bounce text-[10px] font-black text-slate-700 max-w-[120px] text-center">
               {mascotText}
             </div>
           )}
-          <div className="w-14 h-14 md:w-32 md:h-32 bg-[#FFD670] rounded-full border-2 md:border-4 border-white shadow-xl flex items-center justify-center text-3xl md:text-7xl animate-float sticker-effect pointer-events-auto">
+          <div className="w-16 h-16 bg-[#FFD670] rounded-full border-2 border-white shadow-xl flex items-center justify-center text-3xl animate-float sticker-effect pointer-events-auto">
             <i className="fas fa-otter"></i>
           </div>
         </div>
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto">
         
         {/* Idle Screen */}
         {gameState.status === 'idle' && (
-          <div className="max-w-4xl w-full text-center space-y-6 md:space-y-8 animate-in fade-in zoom-in duration-700 pt-8 md:pt-0">
-            <div className="space-y-2 md:space-y-4">
-              <div className="inline-block bg-white px-4 md:px-8 py-1.5 md:py-2 rounded-full text-[#70D6FF] font-black text-[10px] md:text-sm sticker-effect animate-jiggle">
+          <div className="max-w-4xl w-full text-center space-y-6 animate-in fade-in zoom-in duration-500">
+            <div className="space-y-2">
+              <div className="inline-block bg-white px-4 py-1.5 rounded-full text-[#70D6FF] font-black text-[10px] sticker-effect animate-jiggle">
                  HI, SILLY GENIUS! 🤡
               </div>
-              <h1 className="text-5xl md:text-[120px] font-black text-slate-800 leading-none drop-shadow-[0_6px_0_#FFE5D9] md:drop-shadow-[0_12px_0_#FFE5D9]">
+              <h1 className="text-5xl font-black text-slate-800 drop-shadow-[0_6px_0_#FFE5D9]">
                 Math<span className="text-[#70D6FF]">Pulse</span><span className="text-[#FFD670]">!</span>
               </h1>
             </div>
 
-            <div className="bg-white rounded-3xl md:rounded-[50px] p-6 md:p-16 space-y-8 md:space-y-10 sticker-effect border-white shadow-2xl">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
-                <div className="space-y-2 md:space-y-4 text-left">
-                  <label className="text-[10px] md:text-xs font-black uppercase text-slate-400 tracking-widest ml-2 md:ml-4">1. Difficulty 🦁</label>
-                  <div className="grid grid-cols-3 gap-2 md:gap-3">
+            <div className="bg-white rounded-3xl p-6 space-y-8 sticker-effect border-white shadow-2xl">
+              <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-2 text-left">
+                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">1. Difficulty 🦁</label>
+                  <div className="grid grid-cols-3 gap-2">
                     {(['easy', 'medium', 'hard'] as Difficulty[]).map(d => (
-                      <button key={d} onClick={() => setDifficulty(d)} className={`py-2 md:py-4 rounded-xl md:rounded-2xl font-black text-sm md:text-lg transition-all border-b-4 md:border-b-8 ${difficulty === d ? 'bg-[#70D6FF] text-white border-[#5BB8E0] -translate-y-0.5' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                      <button key={d} onClick={() => setDifficulty(d)} className={`py-3 rounded-xl font-black text-sm transition-all border-b-4 ${difficulty === d ? 'bg-[#70D6FF] text-white border-[#5BB8E0] -translate-y-0.5' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
                         {d === 'easy' ? '⭐' : d === 'medium' ? '💎' : '👑'}
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="space-y-2 md:space-y-4 text-left">
-                  <label className="text-[10px] md:text-xs font-black uppercase text-slate-400 tracking-widest ml-2 md:ml-4">2. Pick Fun! 🧩</label>
-                  <div className="grid grid-cols-3 md:grid-cols-2 gap-2 md:gap-3">
+                <div className="space-y-2 text-left">
+                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">2. Pick Fun! 🧩</label>
+                  <div className="grid grid-cols-3 gap-2">
                     {(Object.keys(modeLabels) as GameMode[]).map(m => (
-                      <button key={m} onClick={() => setMode(m)} className={`p-2 md:p-4 rounded-xl md:rounded-2xl transition-all border-b-4 md:border-b-8 flex flex-col items-center gap-0.5 ${mode === m ? `${modeLabels[m].color} text-white border-black/10 -translate-y-0.5` : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                        <span className="text-xl md:text-2xl">{modeLabels[m].icon}</span>
-                        <span className="font-black text-[8px] md:text-[10px] uppercase truncate w-full">{modeLabels[m].label.split(' ')[0]}</span>
+                      <button key={m} onClick={() => setMode(m)} className={`p-2 rounded-xl transition-all border-b-4 flex flex-col items-center gap-0.5 ${mode === m ? `${modeLabels[m].color} text-white border-black/10 -translate-y-0.5` : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
+                        <span className="text-xl">{modeLabels[m].icon}</span>
+                        <span className="font-black text-[8px] uppercase truncate w-full text-center">{modeLabels[m].label.split(' ')[0]}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              <Button onClick={startNewGame} variant="success" className="w-full py-6 md:py-10 text-2xl md:text-4xl rounded-2xl md:rounded-[40px] border-b-8 md:border-b-[16px]">
+              <Button onClick={startNewGame} variant="success" className="w-full py-6 text-2xl rounded-2xl border-b-8">
                 LET'S GO! 🚀
               </Button>
+            </div>
+            
+            <div className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
+              Best Score: {gameState.highScore}
             </div>
           </div>
         )}
 
         {/* Game Loop Screen */}
         {gameState.status === 'playing' && currentProblem && (
-          <div className="w-full max-w-2xl flex flex-col items-center gap-4 md:gap-12 animate-in fade-in slide-in-from-bottom-8 mt-16 md:mt-24">
+          <div className="w-full max-w-2xl flex flex-col items-center gap-6 animate-in fade-in slide-in-from-bottom-8">
             <GameCard problem={currentProblem} onAnswer={handleAnswer} feedback={feedback} />
             {aiTip && (
-              <div className="w-full bg-white border-4 md:border-8 border-[#FDFFB6] rounded-2xl md:rounded-[40px] p-4 md:p-8 sticker-effect animate-in slide-in-from-bottom-4 shadow-lg">
-                <div className="flex items-center gap-3 md:gap-6">
-                  <div className="bg-[#FFD670] text-white w-10 h-10 md:w-16 md:h-16 rounded-xl flex items-center justify-center text-xl md:text-3xl shadow-md shrink-0"><i className="fas fa-lightbulb"></i></div>
-                  <p className="text-slate-700 font-bold text-xs md:text-xl italic">"{aiTip}"</p>
+              <div className="w-full bg-white border-4 border-[#FDFFB6] rounded-2xl p-4 sticker-effect animate-in slide-in-from-bottom-4 shadow-lg">
+                <div className="flex items-center gap-3">
+                  <div className="bg-[#FFD670] text-white w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-md shrink-0"><i className="fas fa-lightbulb"></i></div>
+                  <p className="text-slate-700 font-bold text-xs italic">"{aiTip}"</p>
                 </div>
               </div>
             )}
@@ -341,33 +355,33 @@ const App: React.FC = () => {
 
         {/* Results Screen */}
         {gameState.status === 'gameover' && (
-          <div className="max-w-xl w-full text-center space-y-6 md:space-y-10 animate-in zoom-in fade-in duration-500 bg-white p-6 md:p-16 rounded-3xl md:rounded-[60px] sticker-effect relative overflow-hidden">
-            <div className="rainbow-bg absolute top-0 left-0 w-full h-2 md:h-3"></div>
-            <div className={`${reward.bg} border-4 md:border-8 border-white rounded-3xl md:rounded-[50px] w-32 h-32 md:w-40 md:h-40 flex flex-col items-center justify-center mx-auto mb-4 md:mb-6 shadow-xl animate-bounce`}>
-              <div className="text-5xl md:text-7xl">{reward.badge}</div>
-              <div className="absolute -bottom-2 bg-white px-3 py-0.5 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-700">{reward.name}</div>
+          <div className="max-w-xl w-full text-center space-y-6 animate-in zoom-in fade-in duration-500 bg-white p-6 rounded-[40px] sticker-effect relative overflow-hidden">
+            <div className="rainbow-bg absolute top-0 left-0 w-full h-2"></div>
+            <div className={`${reward.bg} border-4 border-white rounded-3xl w-32 h-32 flex flex-col items-center justify-center mx-auto mb-4 shadow-xl animate-bounce`}>
+              <div className="text-5xl">{reward.badge}</div>
+              <div className="absolute -bottom-2 bg-white px-3 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest text-slate-700">{reward.name}</div>
             </div>
-            <div className="space-y-1 md:space-y-2">
-              <h2 className="text-4xl md:text-6xl font-black text-slate-800 tracking-tighter">DONE! 🎈</h2>
-              <p className="text-sm md:text-lg font-black text-slate-400">YOU ARE THE {reward.name.toUpperCase()}!</p>
+            <div className="space-y-1">
+              <h2 className="text-4xl font-black text-slate-800 tracking-tighter">DONE! 🎈</h2>
+              <p className="text-[10px] font-black text-slate-400">YOU ARE A HERO!</p>
             </div>
-            <div className="grid grid-cols-3 gap-2 md:gap-6">
-              <div className="bg-[#FDFFB6] p-2 md:p-8 rounded-2xl md:rounded-3xl border-b-4 md:border-b-8 border-[#EAD9C8]">
-                <div className="text-[8px] md:text-[10px] font-black">Score</div>
-                <div className="text-xl md:text-4xl font-black">{gameState.score}</div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-[#FDFFB6] p-2 rounded-2xl border-b-4 border-[#EAD9C8]">
+                <div className="text-[8px] font-black">Score</div>
+                <div className="text-xl font-black">{gameState.score}</div>
               </div>
-              <div className="bg-[#99FFD3] p-2 md:p-8 rounded-2xl md:rounded-3xl border-b-4 md:border-b-8 border-[#B8EAD9]">
-                <div className="text-[8px] md:text-[10px] font-black">Acc</div>
-                <div className="text-xl md:text-4xl font-black">{accuracy}%</div>
+              <div className="bg-[#99FFD3] p-2 rounded-2xl border-b-4 border-[#B8EAD9]">
+                <div className="text-[8px] font-black">Acc</div>
+                <div className="text-xl font-black">{accuracy}%</div>
               </div>
-              <div className="bg-[#70D6FF] p-2 md:p-8 rounded-2xl md:rounded-3xl border-b-4 md:border-b-8 border-[#5BB8E0]">
-                <div className="text-[8px] md:text-[10px] font-black">Lvl</div>
-                <div className="text-xl md:text-4xl font-black">{gameState.level}</div>
+              <div className="bg-[#70D6FF] p-2 rounded-2xl border-b-4 border-[#5BB8E0]">
+                <div className="text-[8px] font-black">Lvl</div>
+                <div className="text-xl font-black">{gameState.level}</div>
               </div>
             </div>
-            <div className="space-y-3 pt-4 md:pt-6">
-              <Button onClick={startNewGame} variant="primary" className="w-full py-5 md:py-8 text-xl md:text-3xl rounded-2xl md:rounded-3xl">MORE SILLY! 🦖</Button>
-              <Button variant="ghost" onClick={() => setGameState(prev => ({ ...prev, status: 'idle' }))} className="w-full py-3 text-sm md:text-xl rounded-xl opacity-60">HOME 🏠</Button>
+            <div className="space-y-3 pt-4">
+              <Button onClick={startNewGame} variant="primary" className="w-full py-5 text-xl rounded-2xl">MORE SILLY! 🦖</Button>
+              <Button variant="ghost" onClick={() => setGameState(prev => ({ ...prev, status: 'idle' }))} className="w-full py-3 text-sm rounded-xl opacity-60">HOME 🏠</Button>
             </div>
           </div>
         )}

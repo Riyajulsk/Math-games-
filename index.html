@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF9F2" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.json" />
+    
     <title>Math Pulse Kids</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
@@ -17,17 +22,19 @@
         --c-candy-violet: #B892FF;
       }
 
+      * {
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
       body {
         font-family: 'Fredoka', sans-serif;
         background: #FFF9F2;
-        background-image: 
-          radial-gradient(#FFE5D9 1.5px, transparent 1.5px);
+        background-image: radial-gradient(#FFE5D9 1.5px, transparent 1.5px);
         background-size: 30px 30px;
-        overflow-x: hidden;
+        overflow: hidden; /* Lock viewport for native feel */
         color: #4A4A4A;
-        -webkit-tap-highlight-color: transparent;
-        touch-action: manipulation;
-        /* Prevent scroll bounce on iOS */
+        overscroll-behavior-y: contain; /* Disable pull-to-refresh */
         position: fixed;
         width: 100%;
         height: 100%;
@@ -37,6 +44,8 @@
         height: 100%;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
       }
 
       .bg-canvas {
@@ -62,23 +71,14 @@
         100% { transform: translate(100px, 50px) scale(1.2) rotate(10deg); }
       }
 
-      /* Tactile 3D Sticker Look */
       .sticker-effect {
-        box-shadow: 
-          0 8px 0 #EAD9C8,
-          0 15px 30px rgba(0,0,0,0.08);
+        box-shadow: 0 8px 0 #EAD9C8, 0 15px 30px rgba(0,0,0,0.08);
         border: 4px solid white;
-        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      @media (min-width: 768px) {
-        .sticker-effect {
-          box-shadow: 0 12px 0 #EAD9C8, 0 20px 40px rgba(0,0,0,0.08);
-          border: 6px solid white;
-        }
+        transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       
       .sticker-effect:active {
-        transform: translateY(4px) scale(0.98);
+        transform: translateY(4px) scale(0.97);
         box-shadow: 0 2px 0 #EAD9C8;
       }
 
@@ -98,7 +98,6 @@
         animation: float-gentle 4s infinite ease-in-out;
       }
 
-      /* Speech Bubble Styling */
       .speech-bubble {
         position: relative;
         background: #ffffff;
@@ -107,34 +106,19 @@
         border: 3px solid #F3F4F6;
         box-shadow: 0 6px 0 rgba(0,0,0,0.05);
       }
-      @media (min-width: 768px) {
-        .speech-bubble {
-          border-radius: 2rem;
-          padding: 1rem 1.5rem;
-          border-width: 4px;
-          box-shadow: 0 10px 0 rgba(0,0,0,0.05);
-        }
-      }
       .speech-bubble:after {
         content: '';
         position: absolute;
         bottom: 0;
-        left: 50%;
+        right: 15%;
         width: 0;
         height: 0;
         border: 15px solid transparent;
         border-top-color: #ffffff;
         border-bottom: 0;
-        border-left: 0;
-        margin-left: -7px;
+        border-right: 0;
+        margin-right: -7px;
         margin-bottom: -15px;
-      }
-
-      /* Hide background decorations on very small mobile to save space */
-      @media (max-width: 480px) {
-        .bg-canvas i {
-          display: none;
-        }
       }
 
       .rainbow-bg {
@@ -150,26 +134,34 @@
         0% { background-position: 0% 50%; }
         100% { background-position: 100% 50%; }
       }
+      
+      /* Better touch button styling */
+      button:focus {
+        outline: none;
+      }
+      
+      /* Hide scrollbar for clean app look */
+      #root::-webkit-scrollbar {
+        display: none;
+      }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "@google/genai": "https://esm.sh/@google/genai@^1.34.0"
-  }
-}
-</script>
-</head>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@^19.2.3",
+        "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+        "react/": "https://esm.sh/react@^19.2.3/",
+        "@google/genai": "https://esm.sh/@google/genai@^1.34.0"
+      }
+    }
+    </script>
+  </head>
   <body>
     <div class="bg-canvas">
-      <div class="blob w-[300px] h-[300px] md:w-[400px] md:h-[400px] bg-[#FFADAD] left-[-10%] top-[-5%]"></div>
-      <div class="blob w-[250px] h-[250px] md:w-[350px] md:h-[350px] bg-[#9BF6FF] right-[-5%] bottom-[-5%]"></div>
-      
-      <i class="fas fa-star animate-float text-[#FFD670] opacity-30 text-4xl md:text-6xl absolute top-20 left-10"></i>
-      <i class="fas fa-heart animate-float text-[#FF85B3] opacity-30 text-3xl md:text-5xl absolute bottom-40 right-10" style="animation-delay: -1s"></i>
-      <i class="fas fa-donut animate-float text-[#B892FF] opacity-30 text-5xl md:text-7xl absolute top-40 right-20" style="animation-delay: -3s"></i>
+      <div class="blob w-[300px] h-[300px] bg-[#FFADAD] left-[-10%] top-[-5%]"></div>
+      <div class="blob w-[250px] h-[250px] bg-[#9BF6FF] right-[-5%] bottom-[-5%]"></div>
+      <i class="fas fa-star animate-float text-[#FFD670] opacity-30 text-4xl absolute top-20 left-10"></i>
+      <i class="fas fa-heart animate-float text-[#FF85B3] opacity-30 text-3xl absolute bottom-40 right-10" style="animation-delay: -1s"></i>
     </div>
     <div id="root"></div>
   </body>
